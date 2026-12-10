@@ -30,14 +30,14 @@
         </div>
     </header>
 
-    <nav class="main-nav no-print">
-        <button onclick="switchTab('setup', this)" class="active">1. إعداد الاختبار</button>
-        <button onclick="switchTab('exam', this)">2. نافذة الطالب (الاختبار)</button>
-        <button onclick="switchTab('omr', this)">3. ورقة الماسح الضوئي والكاميرا</button>
-        <button onclick="switchTab('results', this)">4. النتائج والتحليل الإحصائي</button>
+    <!-- شريط التنقل الخاص بالمعلم (يُخفى تلقائياً عند فتح رابط اختبار الطالب) -->
+    <nav id="teacher-nav" class="main-nav no-print">
+        <button onclick="switchTab('setup', this)" class="active">1. إعداد الاختبار والباركود</button>
+        <button onclick="switchTab('omr', this)">2. ورقة الماسح الضوئي والكاميرا</button>
+        <button onclick="switchTab('results', this)">3. النتائج والتحليل الإحصائي</button>
     </nav>
 
-    <!-- القسم 1: إعداد الاختبار -->
+    <!-- القسم 1: إعداد الاختبار وتوليد باركود/رابط للطالب -->
     <section id="tab-setup" class="tab-content active">
         <h2>بيانات الاختبار والأسئلة</h2>
         <div class="form-grid">
@@ -69,9 +69,24 @@
             <button onclick="addQuestion()" class="btn-primary">إضافة السؤال للاختبار</button>
         </div>
         <div id="teacher-questions-list"></div>
+
+        <hr>
+        <div class="share-exam-box">
+            <h3>مشاركة الاختبار بخصوصية مع الطلاب</h3>
+            <button onclick="generateStudentExamShare()" class="btn-success">توليد باركود ورابط الاختبار للطالب</button>
+            <div id="student-share-output" style="display:none; margin-top:15px;">
+                <div id="exam-share-qrcode" style="display:flex; justify-content:center; margin:10px 0;"></div>
+                <label>رابط الاختبار المباشر للطالب:</label>
+                <input type="text" id="student-exam-link" readonly>
+                <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                    <button onclick="copyStudentLink()" class="btn-primary">نسخ الرابط</button>
+                    <button onclick="shareStudentLinkNative()" class="btn-success">مشاركة الرابط (واتساب / إرسال)</button>
+                </div>
+            </div>
+        </div>
     </section>
 
-    <!-- القسم 2: تقديم الاختبار للطالب -->
+    <!-- واجهة الطالب المستقلة (تظهر فقط عند فتح رابط/باركود الاختبار) -->
     <section id="tab-exam" class="tab-content">
         <div id="student-login-box">
             <h3>بيانات الطالب لبدء الاختبار</h3>
@@ -94,9 +109,18 @@
                 <button onclick="submitExam()" class="btn-danger">تسليم الإجابة النهائية</button>
             </div>
         </div>
+
+        <div id="student-finished-box" style="display:none; text-align:center;">
+            <h3>تم تسليم اختبارك بنجاح</h3>
+            <p id="student-score-text" style="font-size:1.2rem; font-weight:bold;"></p>
+            <p>أظهر هذا الباركود للمعلم ليضيف نتيجتك فوراً في سجل النتائج، أو أرسل كود النتيجة للمعلم:</p>
+            <div id="result-qr-code" style="display:flex; justify-content:center; margin:12px 0;"></div>
+            <textarea id="student-result-code" rows="3" readonly></textarea>
+            <button onclick="copyResultCode()" class="btn-primary" style="margin-top:8px;">نسخ كود النتيجة لإرساله للمعلم</button>
+        </div>
     </section>
 
-    <!-- القسم 3: ورقة الماسح الضوئي والكاميرا -->
+    <!-- القسم 2: ورقة الماسح الضوئي والكاميرا -->
     <section id="tab-omr" class="tab-content">
         <div class="omr-controls no-print">
             <h3>توليد ورقة إجابة قابلة للمسح الضوئي</h3>
@@ -134,11 +158,17 @@
         </div>
     </section>
 
-    <!-- القسم 4: النتائج والتحليل الإحصائي وتصدير Excel -->
+    <!-- القسم 3: النتائج والتحليل الإحصائي وتصدير Excel -->
     <section id="tab-results" class="tab-content">
         <div class="results-header">
             <h2>سجل نتائج الطلاب والتحليل الإحصائي</h2>
             <button onclick="exportToExcel()" class="btn-success">تصدير النتائج إلى ملف Excel (.xlsx)</button>
+        </div>
+
+        <div class="import-result-box" style="margin:12px 0; padding:12px; background:#f8f9f9; border:1px dashed #1a5276; border-radius:6px;">
+            <h4>إضافة نتيجة طالب أرسلها عبر الكود أو الباركود:</h4>
+            <input type="text" id="paste-result-code" placeholder="الصق كود نتيجة الطالب هنا...">
+            <button onclick="importStudentResultFromCode()" class="btn-primary" style="margin-top:8px;">إضافة النتيجة إلى السجل</button>
         </div>
 
         <div class="stats-grid" id="stats-dashboard">
