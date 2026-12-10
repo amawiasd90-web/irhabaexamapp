@@ -1,0 +1,45 @@
+body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f4f6f9; margin: 0; padding: 10px; color: #222; }
+.official-header { background: #fff; border: 2px solid #1a5276; border-radius: 8px; padding: 12px; margin-bottom: 15px; }
+.bismillah { text-align: center; font-weight: bold; font-size: 1.1rem; color: #1a5276; margin-bottom: 8px; }
+.header-grid { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: 0.9rem; }
+.designer-tag { color: #117864; border-top: 1px dashed #ccc; padding-top: 4px; }
+
+.main-nav { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 15px; }
+.main-nav button { flex: 1; padding: 10px; border: none; background: #d6eaf8; font-weight: bold; cursor: pointer; border-radius: 5px; }
+.main-nav button.active { background: #1a5276; color: #fff; }
+
+.tab-content { display: none; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+.tab-content.active { display: block; }
+
+.form-grid, .options-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+input, textarea, select { padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 1rem; width: 100%; box-sizing: border-box; }
+
+.btn-primary { background: #1a5276; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+.btn-success { background: #1e8449; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+.btn-danger { background: #c0392b; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+.btn-secondary { background: #5d6d7e; color: #fff; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+
+.q-nav-grid { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+.q-nav-btn { width: 36px; height: 36px; border: 1px solid #1a5276; background: #fff; border-radius: 4px; cursor: pointer; }
+.q-nav-btn.answered { background: #2ecc71; color: #fff; }
+.q-nav-btn.current { border: 3px solid #e67e22; font-weight: bold; }
+
+.option-item { display: block; padding: 10px; border: 1px solid #ddd; margin: 8px 0; border-radius: 5px; cursor: pointer; }
+.option-item.selected { background: #ebf5fb; border-color: #1a5276; }
+
+.omr-sheet { border: 2px solid #000; padding: 15px; margin-top: 15px; background: #fff; }
+.omr-top { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; }
+.omr-frame { position: relative; padding: 20px; margin-top: 10px; border: 1px solid #999; }
+.corner-marker { width: 15px; height: 15px; background: #000; position: absolute; }
+.top-right { top: 0; right: 0; } .top-left { top: 0; left: 0; }
+.bottom-right { bottom: 0; right: 0; } .bottom-left { bottom: 0; left: 0; }
+.omr-row { display: flex; gap: 20px; align-items: center; margin: 10px 0; font-size: 1.1rem; }
+.bubble { display: inline-flex; justify-content: center; align-items: center; width: 28px; height: 28px; border: 2px solid #000; border-radius: 50%; font-weight: bold; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 15px 0; }
+.stat-card { background: #eaf2f8; padding: 12px; border-radius: 6px; text-align: center; border-right: 4px solid #1a5276; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+th { background: #1a5276; color: #fff; }
+
+@media print { .no-print, .main-nav { display: none !important; } }
