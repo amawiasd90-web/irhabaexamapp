@@ -1,0 +1,10 @@
+{
+  "name": "irhaba-exam-scanner",
+  "version": "1.0.0",
+  "description": "تطبيق الاختبارات والتصحيح الآلي - مدرسة ارحابا الثانوية",
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  }
+}
