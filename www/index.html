@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الاختبارات والتصحيح الآلي - مدرسة ارحابا</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+
+    <!-- الترويسة الرسمية -->
+    <header class="official-header">
+        <div class="bismillah">بسم الله الرحمن الرحيم</div>
+        <div class="header-grid">
+            <div class="right-info">
+                <p><strong>مديرية التربية والتعليم لواء المزار الشمالي</strong></p>
+                <p><strong>مدرسة ارحابا الثانوية الشاملة للبنين</strong></p>
+                <p>اسم المادة: <span id="hdr-subject">---</span></p>
+                <p>الصف: <span id="hdr-grade">---</span> | الشعبة: <span id="hdr-section">---</span></p>
+            </div>
+            <div class="left-info">
+                <p>زمن الاختبار: <span id="hdr-duration">---</span> دقيقة</p>
+                <p>مدير المدرسة: <strong>الأستاذ أحمد أبو شريعة</strong></p>
+                <p>معلم المادة: <span id="hdr-teacher">---</span></p>
+                <p class="designer-tag">تصميم المعلم: <strong>علي عماوي</strong></p>
+            </div>
+        </div>
+    </header>
+
+    <nav class="main-nav no-print">
+        <button onclick="switchTab('setup', this)" class="active">1. إعداد الاختبار</button>
+        <button onclick="switchTab('exam', this)">2. نافذة الطالب (الاختبار)</button>
+        <button onclick="switchTab('omr', this)">3. ورقة الماسح الضوئي والكاميرا</button>
+        <button onclick="switchTab('results', this)">4. النتائج والتحليل الإحصائي</button>
+    </nav>
+
+    <!-- القسم 1: إعداد الاختبار -->
+    <section id="tab-setup" class="tab-content active">
+        <h2>بيانات الاختبار والأسئلة</h2>
+        <div class="form-grid">
+            <input type="text" id="inp-subject" placeholder="اسم المادة (مثال: العلوم)" oninput="updateHeader()">
+            <input type="number" id="inp-duration" placeholder="زمن الاختبار بالدقائق (مثال: 45)" oninput="updateHeader()">
+            <input type="text" id="inp-grade" placeholder="الصف (مثال: الثامن)" oninput="updateHeader()">
+            <input type="text" id="inp-section" placeholder="الشعبة (مثال: أ)" oninput="updateHeader()">
+            <input type="text" id="inp-teacher" placeholder="اسم معلم المادة" oninput="updateHeader()">
+        </div>
+
+        <hr>
+        <h3>إضافة سؤال اختيار من متعدد (ضع دائرة)</h3>
+        <div class="question-builder">
+            <textarea id="q-text" placeholder="اكتب نص السؤال هنا..."></textarea>
+            <div class="options-inputs">
+                <input type="text" id="opt-a" placeholder="الخيار (أ)">
+                <input type="text" id="opt-b" placeholder="الخيار (ب)">
+                <input type="text" id="opt-c" placeholder="الخيار (ج)">
+                <input type="text" id="opt-d" placeholder="الخيار (د)">
+            </div>
+            <label>الإجابة الصحيحة:
+                <select id="q-correct">
+                    <option value="0">أ</option>
+                    <option value="1">ب</option>
+                    <option value="2">ج</option>
+                    <option value="3">د</option>
+                </select>
+            </label>
+            <button onclick="addQuestion()" class="btn-primary">إضافة السؤال للاختبار</button>
+        </div>
+        <div id="teacher-questions-list"></div>
+    </section>
+
+    <!-- القسم 2: تقديم الاختبار للطالب -->
+    <section id="tab-exam" class="tab-content">
+        <div id="student-login-box">
+            <h3>بيانات الطالب لبدء الاختبار</h3>
+            <input type="text" id="stu-name" placeholder="اسم الطالب الرباعي">
+            <input type="text" id="stu-seat" placeholder="رقم الجلوس">
+            <button onclick="startExam()" class="btn-success">بدء الاختبار الآن</button>
+        </div>
+
+        <div id="exam-workspace" style="display:none;">
+            <div class="exam-top-bar">
+                <div class="timer-box">الوقت المتبقي: <span id="timer-display">00:00</span></div>
+                <div id="questions-navigator" class="q-nav-grid"></div>
+            </div>
+
+            <div id="current-question-card" class="q-card"></div>
+
+            <div class="exam-controls">
+                <button onclick="prevQuestion()">السؤال السابق</button>
+                <button onclick="nextQuestion()">السؤال التالي</button>
+                <button onclick="submitExam()" class="btn-danger">تسليم الإجابة النهائية</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- القسم 3: ورقة الماسح الضوئي والكاميرا -->
+    <section id="tab-omr" class="tab-content">
+        <div class="omr-controls no-print">
+            <h3>توليد ورقة إجابة قابلة للمسح الضوئي</h3>
+            <input type="text" id="omr-stu-name" placeholder="اسم الطالب">
+            <input type="text" id="omr-stu-seat" placeholder="رقم الجلوس">
+            <button onclick="generateOMRSheet()" class="btn-primary">توليد الورقة والباركود</button>
+            <button onclick="window.print()" class="btn-secondary">طباعة الورقة</button>
+            <hr>
+            <h3>التصحيح الفوري عبر كاميرا الهاتف</h3>
+            <button onclick="startCameraScanner()" class="btn-success">فتح الكاميرا لمسح الورقة</button>
+            <button onclick="stopCameraScanner()" class="btn-danger">إيقاف الكاميرا</button>
+            <div id="camera-container">
+                <div id="qr-reader" style="width: 100%; max-width: 400px;"></div>
+                <canvas id="omr-canvas" style="display:none;"></canvas>
+            </div>
+        </div>
+
+        <div id="printable-omr-sheet" class="omr-sheet">
+            <div class="omr-top">
+                <div class="omr-student-meta">
+                    <p>اسم الطالب: <span id="sheet-name">........................</span></p>
+                    <p>الصف والشعبة: <span id="sheet-class">........................</span></p>
+                    <p>رقم الجلوس: <span id="sheet-seat">........................</span></p>
+                    <p>تعليمات: ظلل الدائرة بالكامل بقلم أزرق أو أسود غامق.</p>
+                </div>
+                <div id="omr-qrcode"></div>
+            </div>
+            <div class="omr-frame">
+                <div class="corner-marker top-right"></div>
+                <div class="corner-marker top-left"></div>
+                <div id="omr-bubbles-grid" class="bubbles-grid"></div>
+                <div class="corner-marker bottom-right"></div>
+                <div class="corner-marker bottom-left"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- القسم 4: النتائج والتحليل الإحصائي وتصدير Excel -->
+    <section id="tab-results" class="tab-content">
+        <div class="results-header">
+            <h2>سجل نتائج الطلاب والتحليل الإحصائي</h2>
+            <button onclick="exportToExcel()" class="btn-success">تصدير النتائج إلى ملف Excel (.xlsx)</button>
+        </div>
+
+        <div class="stats-grid" id="stats-dashboard">
+            <div class="stat-card">عدد المتقدمين: <strong id="stat-count">0</strong></div>
+            <div class="stat-card">المتوسط الحسابي: <strong id="stat-avg">0%</strong></div>
+            <div class="stat-card">أعلى علامة: <strong id="stat-max">0</strong></div>
+            <div class="stat-card">أدنى علامة: <strong id="stat-min">0</strong></div>
+            <div class="stat-card">نسبة النجاح (50%+): <strong id="stat-pass">0%</strong></div>
+            <div class="stat-card">الانحراف المعياري: <strong id="stat-sd">0</strong></div>
+        </div>
+
+        <h3>تحليل فقرات الاختبار</h3>
+        <table id="item-analysis-table">
+            <thead>
+                <tr>
+                    <th>رقم السؤال</th>
+                    <th>نص السؤال</th>
+                    <th>نسبة الإجابات الصحيحة</th>
+                    <th>مستوى الصعوبة</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <h3>كشف علامات وإجابات الطلاب</h3>
+        <table id="results-table">
+            <thead>
+                <tr>
+                    <th>رقم الجلوس</th>
+                    <th>اسم الطالب</th>
+                    <th>طريقة التقديم</th>
+                    <th>العلامة</th>
+                    <th>النسبة المئوية</th>
+                    <th>تفاصيل الإجابات</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+
+    <script src="app.js"></script>
+    <script src="scanner.js"></script>
+</body>
+</html>
