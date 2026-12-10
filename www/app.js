@@ -3,16 +3,46 @@ let results = JSON.parse(localStorage.getItem('exam_results')) || [];
 let currentQIndex = 0;
 let studentAnswers = {};
 let timerInterval;
+let isStudentMode = false;
+
+function encodeUTF8ToBase64(obj) {
+    const jsonStr = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(jsonStr);
+    let binary = '';
+    bytes.forEach(b => binary += String.fromCharCode(b));
+    return btoa(binary);
+}
+
+function decodeBase64ToUTF8(base64Str) {
+    const binary = atob(base64Str);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    const jsonStr = new TextDecoder().decode(bytes);
+    return JSON.parse(jsonStr);
+}
+
+function applyExamMetaToHeader(meta) {
+    document.getElementById('hdr-subject').innerText = meta.subject || '---';
+    document.getElementById('hdr-duration').innerText = meta.duration || '---';
+    document.getElementById('hdr-grade').innerText = meta.grade || '---';
+    document.getElementById('hdr-section').innerText = meta.section || '---';
+    document.getElementById('hdr-teacher').innerText = meta.teacher || '---';
+}
 
 function updateHeader() {
-    document.getElementById('hdr-subject').innerText = document.getElementById('inp-subject').value || '---';
-    document.getElementById('hdr-duration').innerText = document.getElementById('inp-duration').value || '---';
-    document.getElementById('hdr-grade').innerText = document.getElementById('inp-grade').value || '---';
-    document.getElementById('hdr-section').innerText = document.getElementById('inp-section').value || '---';
-    document.getElementById('hdr-teacher').innerText = document.getElementById('inp-teacher').value || '---';
+    applyExamMetaToHeader({
+        subject: document.getElementById('inp-subject').value,
+        duration: document.getElementById('inp-duration').value,
+        grade: document.getElementById('inp-grade').value,
+        section: document.getElementById('inp-section').value,
+        teacher: document.getElementById('inp-teacher').value
+    });
 }
 
 function switchTab(tabId, btnEl) {
+    if (isStudentMode && tabId !== 'exam') return;
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.main-nav button').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tabId).classList.add('active');
@@ -56,13 +86,91 @@ function deleteQuestion(index) {
     renderTeacherQuestions();
 }
 
+// توليد باركود ورابط خاص بالطالب لفتح الاختبار بخصوصية
+function generateStudentExamShare() {
+    if (questions.length === 0) return alert('يرجى إضافة أسئلة الاختبار أولاً.');
+
+    const examPayload = {
+        type: 'irhaba_exam_v1',
+        subject: document.getElementById('inp-subject').value.trim() || '---',
+        duration: parseInt(document.getElementById('inp-duration').value) || 30,
+        grade: document.getElementById('inp-grade').value.trim() || '---',
+        section: document.getElementById('inp-section').value.trim() || '---',
+        teacher: document.getElementById('inp-teacher').value.trim() || '---',
+        questions: questions
+    };
+
+    const encoded = encodeUTF8ToBase64(examPayload);
+    const baseUrl = window.location.href.split('#')[0];
+    const studentUrl = `${baseUrl}#exam=${encodeURIComponent(encoded)}`;
+
+    document.getElementById('student-share-output').style.display = 'block';
+    document.getElementById('student-exam-link').value = studentUrl;
+
+    const qrBox = document.getElementById('exam-share-qrcode');
+    qrBox.innerHTML = '';
+    new QRCode(qrBox, {
+        text: studentUrl.length <= 1800 ? studentUrl : encoded.slice(0, 1800),
+        width: 180,
+        height: 180
+    });
+}
+
+function copyStudentLink() {
+    const input = document.getElementById('student-exam-link');
+    input.select();
+    navigator.clipboard?.writeText(input.value);
+    alert('تم نسخ رابط الاختبار الخاص بالطالب.');
+}
+
+function shareStudentLinkNative() {
+    const link = document.getElementById('student-exam-link').value;
+    if (!link) return;
+    if (navigator.share) {
+        navigator.share({
+            title: 'رابط الاختبار الإلكتروني - مدرسة ارحابا',
+            text: 'تفضل رابط الاختبار الخاص بك:',
+            url: link
+        }).catch(() => {});
+    } else {
+        copyStudentLink();
+    }
+}
+
+// التحقق عند فتح التطبيق إذا كان الرابط مخصصاً للطالب
+function checkStudentHashOnLoad() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#exam=')) return;
+
+    try {
+        const encoded = decodeURIComponent(hash.replace('#exam=', ''));
+        const data = decodeBase64ToUTF8(encoded);
+        if (data && data.type === 'irhaba_exam_v1' && Array.isArray(data.questions)) {
+            isStudentMode = true;
+            questions = data.questions;
+            document.getElementById('inp-subject').value = data.subject || '';
+            document.getElementById('inp-duration').value = data.duration || 30;
+            document.getElementById('inp-grade').value = data.grade || '';
+            document.getElementById('inp-section').value = data.section || '';
+            document.getElementById('inp-teacher').value = data.teacher || '';
+            applyExamMetaToHeader(data);
+
+            document.getElementById('teacher-nav').style.display = 'none';
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-exam').classList.add('active');
+        }
+    } catch (err) {
+        console.error('تعذر قراءة بيانات الاختبار من الرابط:', err);
+    }
+}
+
 function startExam() {
     const name = document.getElementById('stu-name').value.trim();
     const seat = document.getElementById('stu-seat').value.trim();
     const duration = parseInt(document.getElementById('inp-duration').value) || 30;
 
     if (!name || !seat) return alert('يرجى إدخال اسم الطالب ورقم الجلوس.');
-    if (questions.length === 0) return alert('لم يقم المعلم بإضافة أسئلة بعد.');
+    if (questions.length === 0) return alert('لا توجد أسئلة متاحة في هذا الاختبار.');
 
     studentAnswers = {};
     currentQIndex = 0;
@@ -143,11 +251,12 @@ function submitExam(auto = false) {
     });
 
     const record = {
+        type: 'irhaba_result_v1',
         seat: document.getElementById('stu-seat').value.trim(),
         name: document.getElementById('stu-name').value.trim(),
         grade: document.getElementById('inp-grade').value,
         section: document.getElementById('inp-section').value,
-        method: 'إلكتروني',
+        method: isStudentMode ? 'رابط اختبار خاص' : 'إلكتروني',
         score: score,
         total: questions.length,
         percentage: Math.round((score / questions.length) * 100),
@@ -155,14 +264,53 @@ function submitExam(auto = false) {
         details: answersSummary.join(' | ')
     };
 
-    results.push(record);
-    localStorage.setItem('exam_results', JSON.stringify(results));
-    alert(`تم تسليم الاختبار بنجاح! علامتك: ${score} من ${questions.length}`);
+    if (!isStudentMode) {
+        results.push(record);
+        localStorage.setItem('exam_results', JSON.stringify(results));
+        alert(`تم تسليم الاختبار بنجاح! علامتك: ${score} من ${questions.length}`);
+        document.getElementById('exam-workspace').style.display = 'none';
+        document.getElementById('student-login-box').style.display = 'block';
+    } else {
+        document.getElementById('exam-workspace').style.display = 'none';
+        document.getElementById('student-finished-box').style.display = 'block';
+        document.getElementById('student-score-text').innerText =
+            `الطالب: ${record.name} | العلامة: ${score} من ${questions.length} (${record.percentage}%)`;
 
-    document.getElementById('exam-workspace').style.display = 'none';
-    document.getElementById('student-login-box').style.display = 'block';
-    document.getElementById('stu-name').value = '';
-    document.getElementById('stu-seat').value = '';
+        const encodedResult = encodeUTF8ToBase64(record);
+        document.getElementById('student-result-code').value = encodedResult;
+
+        const resQr = document.getElementById('result-qr-code');
+        resQr.innerHTML = '';
+        new QRCode(resQr, {
+            text: encodedResult.slice(0, 1800),
+            width: 170,
+            height: 170
+        });
+    }
+}
+
+function copyResultCode() {
+    const area = document.getElementById('student-result-code');
+    area.select();
+    navigator.clipboard?.writeText(area.value);
+    alert('تم نسخ كود النتيجة، يمكنك إرساله للمعلم الآن.');
+}
+
+function importStudentResultFromCode() {
+    const code = document.getElementById('paste-result-code').value.trim();
+    if (!code) return alert('يرجى لصق كود النتيجة أولاً.');
+
+    try {
+        const record = decodeBase64ToUTF8(code);
+        if (!record || !record.name) return alert('كود النتيجة غير صالح.');
+        results.push(record);
+        localStorage.setItem('exam_results', JSON.stringify(results));
+        document.getElementById('paste-result-code').value = '';
+        renderResultsAndStats();
+        alert(`تمت إضافة نتيجة الطالب (${record.name}) بنجاح.`);
+    } catch (e) {
+        alert('تعذر فك تشفير كود النتيجة، تأكد من نسخه كاملاً.');
+    }
 }
 
 function renderResultsAndStats() {
@@ -233,3 +381,4 @@ function exportToExcel() {
 }
 
 renderTeacherQuestions();
+checkStudentHashOnLoad();
